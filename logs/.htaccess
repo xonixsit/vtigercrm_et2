@@ -1,0 +1,2 @@
+# For security purpose we deny web-access to this folder.
+php_value short_open_tag On
