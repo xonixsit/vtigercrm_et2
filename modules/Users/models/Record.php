@@ -122,6 +122,9 @@ class Users_Record_Model extends Vtiger_Record_Model {
 	public function save() {
 		parent::save();
 
+		// Update the data to reflect changes in the entity
+		$this->setData($this->getEntity()->column_fields);
+
 		$this->saveTagCloud();
 	}
 
@@ -175,7 +178,7 @@ class Users_Record_Model extends Vtiger_Record_Model {
 		foreach($objectProperties as $properName=>$propertyValue){
 			$userModel->$properName = $propertyValue;
 		}
-		return $userModel->setData($userObject->column_fields)->setModule('Users')->setEntity($userObject);
+		return $userModel->setId($userObject->id)->setData($userObject->column_fields)->setModule('Users')->setEntity($userObject);
 	}
 
 	/**

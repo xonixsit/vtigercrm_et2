@@ -23,6 +23,7 @@
 <input type='hidden' value="{$PAGING_MODEL->getPageLimit()}" id='pageLimit'>
 <input type="hidden" value="{$LISTVIEW_ENTRIES_COUNT}" id="noOfEntries">
 <input type="hidden" id="currentUserDepartment" value="{$CURRENT_USER_MODEL->get('department')}" />
+<input type="hidden" id="current_user_email" value="{$CURRENT_USER_MODEL->get('email1')}" />
 <input type="hidden" id="maskingConfig" value='{$MASKING_CONFIG_JSON}' />
 
 {assign var = ALPHABETS_LABEL value = vtranslate('LBL_ALPHABETS', 'Vtiger')}
@@ -89,7 +90,7 @@
         </tr>
         {/if}
 		{foreach item=LISTVIEW_ENTRY from=$LISTVIEW_ENTRIES name=listview}
-		<tr class="listViewEntries" data-id='{$LISTVIEW_ENTRY->getId()}' data-recordUrl='{$LISTVIEW_ENTRY->getDetailViewUrl()}' id="{$MODULE}_listView_row_{$smarty.foreach.listview.index+1}">
+		<tr class="listViewEntries" data-id='{$LISTVIEW_ENTRY->getId()}' data-recordUrl="{$LISTVIEW_ENTRY->getDetailViewUrl()|cat:'&mode=showDetailViewByMode&requestMode=full'}" id="{$MODULE}_listView_row_{$smarty.foreach.listview.index+1}">
             <td  width="5%" class="{$WIDTHTYPE}">
 				<input type="checkbox" value="{$LISTVIEW_ENTRY->getId()}" class="listViewEntriesCheckBox"/>
 			</td>

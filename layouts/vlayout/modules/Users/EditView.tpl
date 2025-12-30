@@ -100,6 +100,31 @@
                         <br>
 			{* tag cloud ends *}
 
+			{* masking settings starts *}
+			<table class="table table-bordered marginLeftZero">
+				<tr class="listViewActionsDiv">
+					<th colspan="4">{vtranslate('LBL_MASKING_SETTINGS', $MODULE)}</th>
+				</tr>
+				<tr>
+					<td class="fieldLabel {$WIDTHTYPE}">{vtranslate('LBL_MASK_MOBILE', $MODULE)}</td>
+					<td class="fieldValue {$WIDTHTYPE}">{{$IS_MOBILE_MASK}}---
+						<label><input type="checkbox" name="isMobileMask" {if $IS_MOBILE_MASK == '1'} checked {/if} /></label>
+					</td>
+					<td class="{$WIDTHTYPE}"></td>
+					<td class="{$WIDTHTYPE}"></td>
+				</tr>
+				<tr>
+					<td class="fieldLabel {$WIDTHTYPE}">{vtranslate('LBL_MASK_EMAIL', $MODULE)}</td>
+					<td class="fieldValue {$WIDTHTYPE}">{{$IS_EMAIL_MASK}}
+						<label><input type="checkbox" name="isEmailMask" {if $IS_EMAIL_MASK == '1'} checked {/if} /></label>
+					</td>
+					<td class="{$WIDTHTYPE}"></td>
+					<td class="{$WIDTHTYPE}"></td>
+				</tr>
+			</table>
+			<br>
+			{* masking settings ends *}
+
 			<div class='pull-right'>
 				<button class="btn btn-success" type="submit"><strong>{vtranslate('LBL_SAVE', $MODULE)}</strong></button>
 				<a class="cancelLink" type="reset" onclick="javascript:window.history.back();">{vtranslate('LBL_CANCEL', $MODULE)}</a>

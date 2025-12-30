@@ -82,12 +82,12 @@ $dbconfigoption['ssl'] = false;
 
 $host_name = $dbconfig['db_hostname'];
 
-$site_URL = 'http://localhost:8080/vtigercrm_etp/';
+$site_URL = 'http://localhost/vtigercrm_etp2/';
 
 // url for customer portal (Example: http://vtiger.com/portal)
 $PORTAL_URL = $site_URL.'/customerportal';
 // root directory path
-$root_directory = 'C:\xampp5\htdocs\vtigercrm_etp/';
+$root_directory = 'C:\xampp5\htdocs\vtigercrm_etp2/';
 
 // cache direcory path
 $cache_dir = 'cache/';
@@ -103,7 +103,7 @@ $upload_dir = 'cache/upload/';
 
 // maximum file size for uploaded files in bytes also used when uploading import files
 // upload_maxsize default value = 3000000
-$upload_maxsize = 3000000;
+$upload_maxsize = 3145728;
 
 // flag to allow export functionality
 // 'all' to allow anyone to use exports 
@@ -130,7 +130,7 @@ $limitpage_navigation = '5';
 $history_max_viewed = '5';
 
 // default_module default value = Home
-$default_module = 'Home';
+$default_module = 'Leads';
 
 // default_action default value = index
 $default_action = 'index';
@@ -189,7 +189,7 @@ $disable_stats_tracking = false;
 $application_unique_key = '189e393eca8828482f47e30cee266455';
 
 // trim descriptions, titles in listviews to this value
-$listview_max_textlength = 40;
+$listview_max_textlength = '40';
 
 // Maximum time limit for PHP script execution (in seconds)
 $php_max_execution_time = 0;
@@ -205,58 +205,8 @@ if(isset($default_timezone) && function_exists('date_default_timezone_set')) {
 //Set the default layout 
 $default_layout = 'vlayout';
 
-// --- Leads External Call Integration (VitelGlobal) ---
-if (!defined('LEADS_EXTERNAL_CALL_ENDPOINT')) {
-    define('LEADS_EXTERNAL_CALL_ENDPOINT', 'https://billing.vitelglobal.com/clicktocall/index.php');
-}
-if (!defined('LEADS_EXTERNAL_CALL_METHOD')) {
-    define('LEADS_EXTERNAL_CALL_METHOD', 'GET');
-}
-if (!defined('LEADS_VG_USERNAME')) {
-    define('LEADS_VG_USERNAME', 'Xonobics');
-}
-if (!defined('LEADS_VG_PASSWORD')) {
-    define('LEADS_VG_PASSWORD', 'ExXQRhDm6HaT');
-}
-if (!defined('LEADS_VG_LINE')) {
-    define('LEADS_VG_LINE', '203');
-}
-if (!defined('LEADS_EXTERNAL_CALL_TIMEOUT')) {
-    define('LEADS_EXTERNAL_CALL_TIMEOUT', 15);
-}
-define('LEADS_EXTERNAL_CALL_AUTH', 'Bearer YOUR_TOKEN_HERE');
 
-define('LEADS_EXTERNAL_CALL_HEADERS', '{"Authorization":"Bearer YOUR_TOKEN_HERE","Content-Type":"application/json"}');
-// --- End Leads External Call Integration ---
-
-// --- Data Masking Configuration ---
-$MASKING_CONFIG = array(
-    // Departments that can see unmasked phone numbers and emails
-    'unmasked_departments' => array(
-        'Payment',
-        'Data',
-        'Admin',
-        'Management'
-    ),
-    
-    // Masking settings
-    'phone_masking' => array(
-        'enabled' => true,
-        'mask_pattern' => '****', // What to show instead of first digits
-        'show_last_digits' => 4,  // How many last digits to show
-        'display_text' => 'Click To Call' // Text to show instead of masked number
-    ),
-    
-    'email_masking' => array(
-        'enabled' => true,
-        'display_text' => 'Send Mail', // Text to show instead of email
-        'subject' => 'Hello from CRM',
-        'body' => "Hi,\n\nThis is a sample email from CRM.\n\nRegards,\nTeam",
-        'cc' => '',
-        'bcc' => ''
-    )
-);
-// --- End Data Masking Configuration ---
+include_once 'config.custom.php';
 
 include_once 'config.security.php';
 ?>

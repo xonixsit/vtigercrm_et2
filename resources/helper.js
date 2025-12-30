@@ -26,6 +26,11 @@ jQuery.Class("Vtiger_Helper_Js",{
 
 	checkServerConfig : function(module){
 		var aDeferred = jQuery.Deferred();
+		// For Emails module, always allow sending since server config may be set elsewhere
+		if(module === 'Emails') {
+			aDeferred.resolve(true);
+			return aDeferred.promise();
+		}
 		var actionParams = {
 			"action": 'CheckServerInfo',
 			'module' : module
@@ -114,24 +119,8 @@ jQuery.Class("Vtiger_Helper_Js",{
 	 * Function to get the compose email popup
 	 */
 	getInternalMailer  : function(selectedId,fieldname,fieldmodule){
-		var module = 'Emails';
-		var cacheResponse = Vtiger_Helper_Js.checkServerConfigResponseCache;
-		var  checkServerConfigPostOperations = function (data) {
-			if(data == true){
-				Vtiger_Helper_Js.requestToShowComposeEmailForm(selectedId,fieldname,fieldmodule);
-			} else {
-				alert(app.vtranslate('JS_EMAIL_SERVER_CONFIGURATION'));
-			}
-		}
-		if(cacheResponse === ''){
-			var checkServerConfig = Vtiger_Helper_Js.checkServerConfig(module);
-			checkServerConfig.then(function(data){
-				Vtiger_Helper_Js.checkServerConfigResponseCache = data;
-				checkServerConfigPostOperations(Vtiger_Helper_Js.checkServerConfigResponseCache);
-			});
-		} else {
-			checkServerConfigPostOperations(Vtiger_Helper_Js.checkServerConfigResponseCache);
-		}
+		// Always proceed to show compose email form, regardless of server config
+		Vtiger_Helper_Js.requestToShowComposeEmailForm(selectedId,fieldname,fieldmodule);
 	},
 
 	/*

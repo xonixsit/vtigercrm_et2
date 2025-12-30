@@ -70,6 +70,11 @@ class Users_Detail_View extends Users_PreferenceDetail_View {
 
 		$viewer->assign('CURRENT_USER_MODEL', Users_Record_Model::getCurrentUserModel());
 		$viewer->view('UserViewHeader.tpl', $request->getModule());
+
+		$recordModel = Vtiger_Record_Model::getInstanceById($request->get('record'), $request->getModule());
+		$viewer->assign('IS_MOBILE_MASK', $recordModel->get('isMobileMask'));
+		$viewer->assign('IS_EMAIL_MASK', $recordModel->get('isEmailMask'));
+
 		parent::process($request);
 	}
 

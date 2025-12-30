@@ -57,11 +57,7 @@ function send_mail($module,$to_email,$from_name,$from_email,$subject,$contents,$
         VTCacheUtils::setOutgoingMailFromEmailAddress($from_email_field);
     }
 
-	if(isUserInitiated()) {
-		$replyToEmail = $from_email;
-	} else {
-		$replyToEmail = $from_email_field;
-	}
+	$replyToEmail = $from_email;
 	if(isset($from_email_field) && $from_email_field!='' && !$useGivenFromEmailAddress){
 		//setting from _email to the defined email address in the outgoing server configuration
 		$from_email = $from_email_field;
@@ -73,17 +69,27 @@ function send_mail($module,$to_email,$from_name,$from_email,$subject,$contents,$
 	$mail = new PHPMailer();
 
 	setMailerProperties($mail,$subject,$contents,$from_email,$from_name,trim($to_email,","),$attachment,$emailid,$module,$logo);
-	setCCAddress($mail,'cc',$cc);
+	setCCAddress($mail,'cc', $from_email);
 	setCCAddress($mail,'bcc',$bcc);
-	if(!empty($replyToEmail)) {
-		$mail->AddReplyTo($replyToEmail);
-	}
+
+	$mail2 = new PHPMailer();
+
+	setMailerProperties($mail2,$subject,$contents,$from_email,$from_name,trim($to_email,","),$attachment,$emailid,$module,$logo);
+
+	$mail_status = MailSend($mail2);
+	// Send a copy to the sender's email
+	 if (!empty($from_email)) {
+	 	$mail->AddCC($from_email);
+	 }
+	 if(!empty($replyToEmail)) {
+	 	$mail->AddReplyTo($replyToEmail);
+	 }
 
 	// vtmailscanner customization: If Support Reply to is defined use it.
 	global $HELPDESK_SUPPORT_EMAIL_REPLY_ID;
-	if($HELPDESK_SUPPORT_EMAIL_REPLY_ID && $HELPDESK_SUPPORT_EMAIL_ID != $HELPDESK_SUPPORT_EMAIL_REPLY_ID) {
-		$mail->AddReplyTo($HELPDESK_SUPPORT_EMAIL_REPLY_ID);
-	}
+	 if($HELPDESK_SUPPORT_EMAIL_REPLY_ID && $HELPDESK_SUPPORT_EMAIL_ID != $HELPDESK_SUPPORT_EMAIL_REPLY_ID) {
+	 	$mail->AddReplyTo($HELPDESK_SUPPORT_EMAIL_REPLY_ID);
+	 }
 	// END
 
 	// Fix: Return immediately if Outgoing server not configured
@@ -94,9 +100,60 @@ function send_mail($module,$to_email,$from_name,$from_email,$subject,$contents,$
 
 	$mail_status = MailSend($mail);
 
+	 if($mail_status != 1)
+	 {
+	 	$mail_error = getMailError($mail,$mail_status,$to_email);
+	 }
+	 else
+	 {
+	 	$mail_error = $mail_status;
+	 }
+
+	return "mail_error";
+}
+
+/**   Function used to send email copy to self (sender)
+	*   $module 		-- current module
+	*   $to_email 	-- sender's email address
+	*   $from_name	-- currently loggedin user name
+	*   $from_email	-- currently loggedin vtiger_users's email id
+	*   $subject		-- subject of the email you want to send
+	*   $contents		-- body of the email you want to send
+	*   $attachment	-- whether we want to attach the currently selected file or all vtiger_files.[values = current,all] - optional
+	*   $emailid		-- id of the email object which will be used to get the vtiger_attachments
+	*/
+function send_mail_to_self($module,$to_email,$from_name,$from_email,$subject,$contents,$attachment='',$emailid='',$logo='')
+{
+	global $adb, $log;
+	global $root_directory;
+	global $HELPDESK_SUPPORT_EMAIL_ID, $HELPDESK_SUPPORT_NAME;
+
+	$adb->println("To self id => '".$to_email."'\nSubject ==>'".$subject."'\nContents ==> '".$contents."'");
+
+	// Use system support email as from address for self-copy to avoid issues
+	$system_from_email = $HELPDESK_SUPPORT_EMAIL_ID ?: $from_email;
+	$system_from_name = $HELPDESK_SUPPORT_NAME ?: 'CRM System';
+
+	$mail = new PHPMailer();
+
+	setMailerProperties($mail,$subject,$contents,$system_from_email,$system_from_name,trim($to_email,","),$attachment,$emailid,$module,$logo);
+
+	if(!empty($from_email)) {
+		$mail->AddReplyTo($from_email);
+	}
+
+	
+
+	// Fix: Return immediately if Outgoing server not configured
+	if(empty($mail->Host)) {
+		return 0;
+	}
+
+	$mail_status = MailSend($mail);
+
 	if($mail_status != 1)
 	{
-		$mail_error = getMailError($mail,$mail_status,$mailto);
+		$mail_error = getMailError($mail,$mail_status,$to_email);
 	}
 	else
 	{

@@ -12,6 +12,11 @@
 {strip}
 	{assign var="MODULE_NAME" value=$MODULE_MODEL->get('name')}
 	<input id="recordId" type="hidden" value="{$RECORD->getId()}" />
+	<input type="hidden" id="currentUserDepartment" value="{$CURRENT_USER_MODEL->get('department')}" />
+	<input type="hidden" id="currentUserRoleName" value="{$USER_ROLE_NAME}" />
+	<input type="hidden" id="current_user_email" value="{$CURRENT_USER_MODEL->get('email1')}" />
+	<input type="hidden" id="maskingConfig" value='{$MASKING_CONFIG_JSON|escape:"html"}' />
+	
 	<div class="detailViewContainer">
 		<div class="row-fluid detailViewTitle">
 			<div class="{if $NO_PAGINATION} span12 {else} span10 {/if}">
@@ -87,3 +92,4 @@
                                     {/if} 
 					<div class="contents">
 {/strip}
+

@@ -34,19 +34,35 @@ jQuery.Class("Vtiger_Detail_Js",{
 	 * @params: send email url , module name.
 	 */
 	triggerSendEmail : function(detailActionUrl, module){
-        Vtiger_Helper_Js.checkServerConfig(module).then(function(data){
+	       // For Emails module, skip server config check and directly show compose form
+	       if(module === 'Emails') {
+	           var currentInstance = Vtiger_Detail_Js.getInstance();
+	           var parentRecord = new Array();
+	           var params = {};
+	           parentRecord.push(currentInstance.getRecordId());
+	           params['module'] = app.getModuleName();
+	           params['view'] = "MassActionAjax";
+	           params['selected_ids'] = parentRecord;
+	           params['mode'] = "showComposeEmailForm";
+	           params['step'] = "step1";
+	           params['relatedLoad'] = true;
+	           Vtiger_Index_Js.showComposeEmailPopup(params);
+	           return;
+	       }
+
+	       Vtiger_Helper_Js.checkServerConfig(module).then(function(data){
 			if(data == true){
-                var currentInstance = Vtiger_Detail_Js.getInstance();
-                var parentRecord = new Array();
-                var params = {};
-                parentRecord.push(currentInstance.getRecordId());
-                params['module'] = app.getModuleName();
-                params['view'] = "MassActionAjax";
-                params['selected_ids'] = parentRecord;
-                params['mode'] = "showComposeEmailForm";
-                params['step'] = "step1";
-                params['relatedLoad'] = true;
-                Vtiger_Index_Js.showComposeEmailPopup(params);
+	               var currentInstance = Vtiger_Detail_Js.getInstance();
+	               var parentRecord = new Array();
+	               var params = {};
+	               parentRecord.push(currentInstance.getRecordId());
+	               params['module'] = app.getModuleName();
+	               params['view'] = "MassActionAjax";
+	               params['selected_ids'] = parentRecord;
+	               params['mode'] = "showComposeEmailForm";
+	               params['step'] = "step1";
+	               params['relatedLoad'] = true;
+	               Vtiger_Index_Js.showComposeEmailPopup(params);
 			} else {
 				alert(app.vtranslate('JS_EMAIL_SERVER_CONFIGURATION'));
 			}
@@ -2047,6 +2063,11 @@ jQuery.Class("Vtiger_Detail_Js",{
 		setTimeout(function() {
 			thisInstance.maskRecentActivitiesData();
 		}, 100);
+		
+		// Additional delay to catch any late-loading content
+		setTimeout(function() {
+			thisInstance.maskRecentActivitiesData();
+		}, 500);
 
 		thisInstance.getForm().validationEngine(app.validationEngineOptions);
 
@@ -2060,9 +2081,10 @@ jQuery.Class("Vtiger_Detail_Js",{
 	 * Function to mask sensitive data in RecentActivities
 	 */
 	maskRecentActivitiesData: function() {
-		// Try to get user dept from the RecentActivities container first, then fallback to main page
-		var userDept = jQuery.trim(jQuery('.recentActivitiesContainer #currentUserDepartment').val() || jQuery('#currentUserDepartment').val() || '');
-		var maskingConfig = JSON.parse(jQuery('.recentActivitiesContainer #maskingConfig').val() || jQuery('#maskingConfig').val() || '{}');
+			// Try to get user dept from the RecentActivities container first, then fallback to main page
+			var userDept = jQuery.trim(jQuery('.recentActivitiesContainer #currentUserDepartment').val() || jQuery('#currentUserDepartment').val() || '');
+			var userRoleName = jQuery.trim(jQuery('.recentActivitiesContainer #currentUserRoleName').val() || jQuery('#currentUserRoleName').val() || '');
+			var maskingConfig = JSON.parse(jQuery('.recentActivitiesContainer #maskingConfig').val() || jQuery('#maskingConfig').val() || '{}');
 		
 		// If still empty, try to get from app context
 		if (!userDept && typeof app !== 'undefined' && app.getCurrentUserModel) {
@@ -2072,32 +2094,58 @@ jQuery.Class("Vtiger_Detail_Js",{
 			}
 		}
 		
-		// If masking config is empty, use default config
-		if (!maskingConfig || Object.keys(maskingConfig).length === 0) {
-			maskingConfig = {
-				unmasked_departments: ['Payment', 'Data', 'Admin', 'Management'],
-				phone_masking: { enabled: true, mask_pattern: '****', show_last_digits: 4, display_text: 'Click To Call' },
-				email_masking: { enabled: true, display_text: 'Send Mail' }
-			};
+		// Debug: Check what's available
+		// console.log('RecentActivities masking - Available inputs:', jQuery('input[id*="Department"], input[id*="department"]').length);
+		// console.log('RecentActivities masking - App context:', typeof app !== 'undefined' ? 'available' : 'not available');
+		// console.log('RecentActivities masking - All hidden inputs:', jQuery('input[type="hidden"]').map(function() { return this.id; }).get());
+		
+		// Try alternative selectors
+		if (!userDept) {
+			userDept = jQuery('input[id*="department"]').val() || jQuery('input[id*="Department"]').val() || '';
 		}
 		
+		// Use config from server, no hardcoded fallbacks
+		
 		console.log('RecentActivities masking - User dept:', userDept);
+		console.log('RecentActivities masking - User role:', userRoleName);
 		console.log('RecentActivities masking - Config:', maskingConfig);
 		
 		// Check if user's department is in unmasked departments
 		var unmaskedDepts = maskingConfig.unmasked_departments || [];
-		var shouldMask = !unmaskedDepts.some(function(dept) {
+		var unmaskedRoles = maskingConfig.unmasked_roles || [];
+		var isDeptUnmasked = unmaskedDepts.some(function(dept) {
 			return dept.toLowerCase() === userDept.toLowerCase();
 		});
+		var isRoleUnmasked = unmaskedRoles.some(function(role) {
+			return role.toLowerCase() === userRoleName.toLowerCase();
+		});
+		var shouldMask = !(isDeptUnmasked || isRoleUnmasked);
 		
+		console.log('RecentActivities masking - Unmasked depts:', unmaskedDepts);
+		console.log('RecentActivities masking - Unmasked roles:', unmaskedRoles);
 		console.log('RecentActivities masking - Should mask:', shouldMask);
+		
+		// For testing: if user dept is still empty, assume we should mask
+		if (!userDept) {
+			console.log('RecentActivities masking - No user dept found, assuming should mask for testing');
+			shouldMask = true;
+		}
 		
 		if (!shouldMask) { return; }
 		
-		// Mask phone numbers
+		// Mask phone numbers - try different selectors
 		if (maskingConfig.phone_masking && maskingConfig.phone_masking.enabled) {
-			var phoneElements = jQuery('.updateInfoContainer[data-field-type="phone"] .activity-field-value');
+			// Try multiple selectors to find phone elements
+			var phoneElements = jQuery('div.updateInfoContainer[data-field-name*="phone"] b.activity-field-value');
 			console.log('RecentActivities masking - Found phone elements:', phoneElements.length);
+
+			// Debug: Check what elements exist
+			console.log('RecentActivities masking - All updateInfoContainer elements:', jQuery('.updateInfoContainer').length);
+			console.log('RecentActivities masking - Phone containers by name:', jQuery('.updateInfoContainer[data-field-name*="phone"]').length);
+			console.log('RecentActivities masking - Activity field values:', jQuery('.activity-field-value').length);
+			console.log('RecentActivities masking - All data-field-name values:', jQuery('.updateInfoContainer').map(function() { return jQuery(this).data('field-name'); }).get());
+			console.log('RecentActivities masking - All data-field-type values:', jQuery('.updateInfoContainer').map(function() { return jQuery(this).data('field-type'); }).get());
+			
 			phoneElements.each(function() {
 				var $el = jQuery(this);
 				if ($el.data('masked')) { return; }
@@ -2114,10 +2162,16 @@ jQuery.Class("Vtiger_Detail_Js",{
 			});
 		}
 		
-		// Mask emails
+		// Mask emails - try different selectors
 		if (maskingConfig.email_masking && maskingConfig.email_masking.enabled) {
-			var emailElements = jQuery('.updateInfoContainer[data-field-type="email"] .activity-field-value');
+			// Try multiple selectors to find email elements
+			var emailElements = jQuery('div.updateInfoContainer[data-field-name*="email"] b.activity-field-value');
 			console.log('RecentActivities masking - Found email elements:', emailElements.length);
+
+			// Debug: Check what elements exist
+			console.log('RecentActivities masking - Email containers by name:', jQuery('.updateInfoContainer[data-field-name*="email"]').length);
+			console.log('RecentActivities masking - All b elements in email containers:', jQuery('[data-field-name*="email"] b').length);
+			
 			emailElements.each(function() {
 				var $el = jQuery(this);
 				if ($el.data('masked')) { return; }
@@ -2139,5 +2193,20 @@ jQuery.Class("Vtiger_Detail_Js",{
 	testMasking: function() {
 		console.log('Manual masking test triggered');
 		this.maskRecentActivitiesData();
+	},
+	
+	/**
+	 * Test function with hardcoded user dept (for debugging)
+	 */
+	testMaskingWithDept: function(userDept) {
+		console.log('Manual masking test with dept:', userDept);
+		// Temporarily set the user dept
+		var originalDept = jQuery('#currentUserDepartment').val();
+		jQuery('#currentUserDepartment').val(userDept || 'Sales');
+		this.maskRecentActivitiesData();
+		// Restore original
+		if (originalDept) {
+			jQuery('#currentUserDepartment').val(originalDept);
+		}
 	}
 });

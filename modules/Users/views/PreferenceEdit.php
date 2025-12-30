@@ -87,20 +87,24 @@ Class Users_PreferenceEdit_View extends Vtiger_Edit_View {
 		$moduleName = $request->getModule();
 		$recordId = $request->get('record');
 
-		if (!empty($recordId)) {
-			$recordModel = Vtiger_Record_Model::getInstanceById($recordId, $moduleName);
-		} else {
-			$recordModel = Vtiger_Record_Model::getCleanInstance($moduleName);
+		if (empty($recordId)) {
+			$currentUserModel = Users_Record_Model::getCurrentUserModel();
+			$recordId = $currentUserModel->getId();
 		}
+
+		$recordModel = Vtiger_Record_Model::getInstanceById($recordId, $moduleName);
 
 		$recordStructureInstance = Vtiger_RecordStructure_Model::getInstanceFromRecordModel($recordModel, Vtiger_RecordStructure_Model::RECORD_STRUCTURE_MODE_EDIT);
 		$dayStartPicklistValues = Users_Record_Model::getDayStartsPicklistValues($recordStructureInstance->getStructure());
 
 		$viewer = $this->getViewer($request);
 		$viewer->assign("DAY_STARTS", Zend_Json::encode($dayStartPicklistValues));
+		$viewer->assign('RECORD_ID', $recordModel->getId());
 		$viewer->assign('IMAGE_DETAILS', $recordModel->getImageDetails());
 		$viewer->assign('TAG_CLOUD', $recordModel->getTagCloudStatus());
 		$viewer->assign('USER_MODEL', Users_Record_Model::getCurrentUserModel());
+		$viewer->assign('IS_MOBILE_MASK', $recordModel->get('isMobileMask'));
+		$viewer->assign('IS_EMAIL_MASK', $recordModel->get('isEmailMask'));
 
 		parent::process($request);
 	}

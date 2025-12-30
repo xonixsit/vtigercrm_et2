@@ -43,11 +43,15 @@ class Users_Save_Action extends Vtiger_Save_Action {
 	protected function getRecordModelFromRequest(Vtiger_Request $request) {
 		$moduleName = $request->getModule();
 		$recordId = $request->get('record');
-                $currentUserModel = Users_Record_Model::getCurrentUserModel();
+	                $currentUserModel = Users_Record_Model::getCurrentUserModel();
+		if(empty($recordId)) {
+			$recordId = $currentUserModel->get('id');
+		}
 		if(!empty($recordId)) {
 			$recordModel = Vtiger_Record_Model::getInstanceById($recordId, $moduleName);
 			$modelData = $recordModel->getData();
 			$recordModel->set('id', $recordId);
+			$recordModel->setId($recordId);
 			$sharedType = $request->get('sharedtype');
 			if(!empty($sharedType))
 				$recordModel->set('calendarsharedtype', $request->get('sharedtype'));
@@ -100,6 +104,22 @@ class Users_Save_Action extends Vtiger_Save_Action {
 		} else {
 			$recordModel->set('tagcloud', 1);
 		}
+
+		// Masking settings save
+		$isMobileMask = $request->get('isMobileMask');
+		if($isMobileMask == "on") {
+			$recordModel->set('isMobileMask', 1);
+		} else {
+			$recordModel->set('isMobileMask', 0);
+		}
+
+		$isEmailMask = $request->get('isEmailMask');
+		if($isEmailMask == "on") {
+			$recordModel->set('isEmailMask', 1);
+		} else {
+			$recordModel->set('isEmailMask', 0);
+		}
+
 		return $recordModel;
 	}
 

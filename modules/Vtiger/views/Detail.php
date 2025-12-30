@@ -332,6 +332,23 @@ class Vtiger_Detail_View extends Vtiger_Index_View {
 		
 		// Pass masking configuration to template
 		global $MASKING_CONFIG;
+		// Debug: check if MASKING_CONFIG exists
+		if (!isset($MASKING_CONFIG)) {
+			// Try to load config.custom.php directly
+			$configPath = dirname(dirname(dirname(dirname(__FILE__)))) . '/config.custom.php';
+			if (file_exists($configPath)) {
+				include $configPath;
+			}
+		}
+		// If still not loaded, use defaults from config.custom.php content
+		if (!isset($MASKING_CONFIG) || empty($MASKING_CONFIG)) {
+			$MASKING_CONFIG = array(
+				'unmasked_departments' => array('Billing Head', 'Data Manager', 'Ass data manager', 'Vice President'),
+				'unmasked_roles' => array('Billing Head', 'Data Manager', 'Ass data manager', 'Vice President'),
+				'phone_masking' => array('enabled' => true, 'mask_pattern' => '****', 'show_last_digits' => 4, 'display_text' => 'Click To Call'),
+				'email_masking' => array('enabled' => true, 'display_text' => 'Send Mail')
+			);
+		}
 		$viewer->assign('MASKING_CONFIG_JSON', json_encode($MASKING_CONFIG));
 
 		echo $viewer->view('RecentActivities.tpl', $moduleName, 'true');

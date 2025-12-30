@@ -438,7 +438,7 @@ class Vtiger_Deprecated {
 		$filePathParts = explode('/', $relativeFilePath);
 
 		if (stripos($realfilepath, $rootdirpath) !== 0 || in_array($filePathParts[0], $unsafeDirectories)) {
-			die("Sorry! Attempt to access restricted file.");
+			die("Sorry! Attempt to access restricted file".$realfilepath);
 		}
 	}
 

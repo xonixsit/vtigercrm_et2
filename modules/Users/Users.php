@@ -150,6 +150,8 @@ class Users extends CRMEntity {
         $this->column_fields['currency_code'] = '';
         $this->column_fields['currency_symbol'] = '';
         $this->column_fields['conv_rate'] = '';
+        $this->column_fields['isMobileMask'] = '';
+        $this->column_fields['isEmailMask'] = '';
         $this->log->debug("Exiting Users() method ...");
     }
 
@@ -1029,6 +1031,10 @@ class Users extends CRMEntity {
         $this->column_fields["record_id"] = $record;
         $this->column_fields["record_module"] = $module;
 
+        // Load masking fields
+        $this->column_fields['isMobileMask'] = $adb->query_result($result['vtiger_users'], 0, 'is_mobile_mask');
+        $this->column_fields['isEmailMask'] = $adb->query_result($result['vtiger_users'], 0, 'is_email_mask');
+
         $currency_query = "select * from vtiger_currency_info where id=? and currency_status='Active' and deleted=0";
         $currency_result = $adb->pquery($currency_query, array($this->column_fields["currency_id"]));
         if($adb->num_rows($currency_result) == 0) {
@@ -1145,6 +1151,29 @@ class Users extends CRMEntity {
         global $log, $adb;
         //Save entity being called with the modulename as parameter
         $this->saveentity($module_name);
+
+        // Save masking settings
+        if(isset($this->column_fields['isMobileMask'])) {
+            $this->db->pquery("UPDATE vtiger_users SET is_mobile_mask=? WHERE id=?", array($this->column_fields['isMobileMask'], $this->id));
+        }
+        if(isset($this->column_fields['isEmailMask'])) {
+            $this->db->pquery("UPDATE vtiger_users SET is_email_mask=? WHERE id=?", array($this->column_fields['isEmailMask'], $this->id));
+        }
+
+        // Update global current_user if this is the current user
+        global $current_user;
+        if ($current_user && $current_user->id == $this->id) {
+            if(isset($this->column_fields['isMobileMask'])) {
+                $current_user->column_fields['isMobileMask'] = $this->column_fields['isMobileMask'];
+            }
+            if(isset($this->column_fields['isEmailMask'])) {
+                $current_user->column_fields['isEmailMask'] = $this->column_fields['isEmailMask'];
+            }
+            // Update the cached Record Model
+            if (isset(Users_Record_Model::$currentUserModels[$this->id])) {
+                Users_Record_Model::$currentUserModels[$this->id]->setData($current_user->column_fields);
+            }
+        }
 
         // Added for Reminder Popup support
         $query_prev_interval = $adb->pquery("SELECT reminder_interval from vtiger_users where id=?",

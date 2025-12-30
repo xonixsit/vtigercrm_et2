@@ -416,92 +416,130 @@ Vtiger_Detail_Js("Leads_Detail_Js",{
     // New function to mask sensitive data (phone numbers and emails) in detail view
     maskSensitiveData: function() {
         var container = this.getContentHolder();
+        var userDept = jQuery.trim(jQuery('#currentUserDepartment').val() || '');
+        var userRoleName = jQuery.trim(jQuery('#currentUserRoleName').val() || '');
+        var maskingConfig = JSON.parse(jQuery('#maskingConfig').val() || '{}');
+
+        console.log('Detail masking - User dept:', userDept);
+        console.log('Detail masking - User role:', userRoleName);
+        console.log('Detail masking - Config:', maskingConfig);
+        console.log('Detail masking - All data-field-type values:', container.find('span.value').map(function() { return jQuery(this).data('field-type'); }).get());
+
+        // Check if user's department is in unmasked departments
+        var unmaskedDepts = maskingConfig.unmasked_departments || [];
+        var isDeptUnmasked = unmaskedDepts.some(function(dept) {
+            return dept.toLowerCase() === userDept.toLowerCase();
+        });
+
+        // Check if user's role is in unmasked roles
+        var unmaskedRoles = maskingConfig.unmasked_roles || [];
+        var isRoleUnmasked = unmaskedRoles.some(function(role) {
+            return role.toLowerCase() === userRoleName.toLowerCase();
+        });
+
+        var shouldMask = !(isDeptUnmasked || isRoleUnmasked);
+
+        console.log('Detail masking - Should mask:', shouldMask);
 
         // Mask Phone Numbers in main detail view
-        container.find('td.fieldLabel:contains("Primary Phone")').each(function() {
-            var $fieldLabel = jQuery(this);
-            var $fieldValue = $fieldLabel.next('td.fieldValue');
-            var $displaySpan = $fieldValue.find('span.value');
+        var phoneElements = container.find('span.value[data-field-type="phone"]');
+        console.log('Detail masking - Found phone elements:', phoneElements.length);
+        phoneElements.each(function() {
+            var $displaySpan = jQuery(this);
+            if ($displaySpan.data('masked')) { return; }
+            var phoneNumber = $displaySpan.text().trim();
+            console.log('Detail masking - Phone element text:', phoneNumber);
 
-            if ($displaySpan.length > 0) {
-                var phoneNumber = $displaySpan.text().trim();
-                if (phoneNumber && phoneNumber.length > 4) {
-                    var maskedNumber = '****' + phoneNumber.slice(-4);
-                    $displaySpan.text(maskedNumber);
-                }
+            if (phoneNumber && phoneNumber.length > 4) {
+                var displayText = (maskingConfig.phone_masking && maskingConfig.phone_masking.display_text) || 'Click To Call';
+                console.log('Detail masking - Masking phone with:', displayText);
+                $displaySpan.text(displayText);
+                $displaySpan.data('masked', true);
             }
         });
 
         // Mask Email Addresses in main detail view
-        container.find('td.fieldLabel:contains("Primary Email")').each(function() {
-            var $fieldLabel = jQuery(this);
-            var $fieldValue = $fieldLabel.next('td.fieldValue');
-            var $displaySpan = $fieldValue.find('span.value');
+        var emailElements = container.find('a.emailField');
+        console.log('Detail masking - Found email elements:', emailElements.length);
+        emailElements.each(function() {
+            var $link = jQuery(this);
+            if ($link.data('masked')) { return; }
+            var email = $link.text().trim();
+            console.log('Detail masking - Email element text:', email);
 
-            if ($displaySpan.length > 0) {
-                var email = $displaySpan.text().trim();
-                if (email) {
-                    var atIndex = email.indexOf('@');
-                    if (atIndex > 0) {
-                        var domain = email.substring(atIndex);
-                        var maskedEmail = '****' + domain;
-                        $displaySpan.text(maskedEmail);
-                    }
-                }
+            if (email && email.indexOf('@') !== -1) {
+                var displayText = (maskingConfig.email_masking && maskingConfig.email_masking.display_text) || 'Send Mail';
+                console.log('Detail masking - Masking email with:', displayText);
+                $link.attr('href', 'javascript:void(0);');
+                $link.removeAttr('data-email');
+                $link.text(displayText);
+                $link.data('masked', true);
             }
-        });
-
-        // Mask Phone Numbers and Emails in update history
-        container.find('.updateInfoContainer').each(function() {
-            var $updateContainer = jQuery(this);
-
-            // Mask Phone Numbers in update history
-            if ($updateContainer.find('i:contains("Primary Phone")').length > 0) {
-                $updateContainer.find('b').each(function() {
-                    var value = jQuery(this).text().trim();
-                    // Simple check for numbers, assuming phone numbers are mostly digits and at least 5 chars long
-                    if (value.match(/^\d{5,}$/)) {
-                        var maskedNumber = '****' + value.slice(-4);
-                        jQuery(this).text(maskedNumber);
-                    }
-                });
-            }
-
-            // Mask Email Addresses in update history (assuming they might be in <b> tags or <a> tags)
-            if ($updateContainer.find('i:contains("Primary Email")').length > 0) {
-                $updateContainer.find('b').each(function() {
-                    var email = jQuery(this).text().trim();
-                    if (email && email.includes('@')) {
-                        var atIndex = email.indexOf('@');
-                        var domain = email.substring(atIndex);
-                        var maskedEmail = '****' + domain;
-                        jQuery(this).text(maskedEmail);
-                    }
-                });
-            }
-
-            // Also handle emails that might be rendered as <a> tags with .emailField in history
-            $updateContainer.find('a.emailField').each(function() {
-                var email = jQuery(this).text().trim();
-                if (email && email.includes('@')) {
-                    var atIndex = email.indexOf('@');
-                    if (atIndex > 0) {
-                        var domain = email.substring(atIndex);
-                        var maskedEmail = '****' + domain;
-                        jQuery(this).text(maskedEmail);
-                        // Also update the href to prevent revealing the email on click
-                        jQuery(this).attr('href', 'mailto:' + maskedEmail);
-                    }
-                }
-            });
         });
     },
 
     registerEvents : function(){
         this._super();
         this.updateConvertLeadvalue();
-		this.registerPhoneClick();
-        this.maskSensitiveData(); // Call the masking function on load for detail view
-    }
+        this.registerPhoneClick();
+        var thisInstance = this;
+        // Call the masking function immediately and with delay
+        thisInstance.maskSensitiveData();
+        setTimeout(function(){
+            thisInstance.maskSensitiveData();
+        }, 1000);
+        // Also observe for dynamically added content
+        thisInstance.observeContentChanges();
+    },
+
+    registerMaskedEmailClick: function() {
+        var container = this.getContentHolder();
+        var thisInstance = this;
+        container.on('click', 'a.emailField', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $link = jQuery(this);
+            var recordId = app.getRecordId ? app.getRecordId() : jQuery('input[name="record"]').val();
+            if (recordId) {
+                Vtiger_Helper_Js.getInternalMailer(recordId, 'email', 'Leads');
+            }
+            return false;
+        });
+    },
+
+    observeContentChanges: function() {
+        var thisInstance = this;
+        var container = this.getContentHolder();
+        if (window.MutationObserver) {
+            var observer = new MutationObserver(function(mutations) {
+                for (var i = 0; i < mutations.length; i++) {
+                    var mutation = mutations[i];
+                    if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+                        // Check if any added nodes contain email fields
+                        var hasEmailFields = false;
+                        for (var j = 0; j < mutation.addedNodes.length; j++) {
+                            var node = mutation.addedNodes[j];
+                            if (node.nodeType === 1) { // Element node
+                                if (jQuery(node).find('a.emailField').length > 0 || jQuery(node).is('a.emailField')) {
+                                    hasEmailFields = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (hasEmailFields) {
+                            setTimeout(function(){
+                                thisInstance.maskSensitiveData();
+                            }, 100);
+                        }
+                    }
+                }
+            });
+            observer.observe(container[0], {
+                childList: true,
+                subtree: true
+            });
+        }
+    },
+
 	
 });
